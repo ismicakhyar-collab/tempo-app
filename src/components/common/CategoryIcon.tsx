@@ -6,6 +6,7 @@ import {
   CreditCard,
   HeartHandshake,
   Home,
+  LucideIcon,
   ShoppingBag,
   Tag,
   User,
@@ -21,7 +22,7 @@ interface CategoryIconProps {
   className?: string;
 }
 
-const ICON_MAP: Record<string, React.FC<{ size?: number; className?: string }>> = {
+const ICON_MAP: Record<string, LucideIcon> = {
   User,
   Users,
   Home,
