@@ -3,6 +3,7 @@ import {
   Activity,
   CheckCircle2,
   Edit3,
+  LucideIcon,
   PlusCircle,
   RotateCcw,
   Trash2,
@@ -18,7 +19,7 @@ interface ActivityPageProps {
 
 const ACTION_META: Record<
   ActivityAction,
-  { label: string; badgeClass: string; icon: React.FC<{ size?: number }> }
+  { label: string; badgeClass: string; icon: LucideIcon }
 > = {
   created: {
     label: 'Transaksi Baru',
