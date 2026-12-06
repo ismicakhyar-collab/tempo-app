@@ -1,0 +1,82 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Dokumen profil pengguna
+    match /users/{userId} {
+      allow read, create, update: if isOwner(userId);
+      allow delete: if false;
+
+      // Transaksi utang & piutang
+      match /transactions/{transactionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.type in ['receivable', 'payable']
+          && request.resource.data.personName is string
+          && request.resource.data.personName.size() > 0
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.paidAmount is number
+          && request.resource.data.paidAmount >= 0
+          && request.resource.data.remainingAmount is number
+          && request.resource.data.remainingAmount >= 0
+          && request.resource.data.status in ['unpaid', 'partial', 'paid']
+          && request.resource.data.isDeleted == false;
+
+        allow update: if isOwner(userId)
+          && request.resource.data.type in ['receivable', 'payable']
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0
+          && request.resource.data.paidAmount is number
+          && request.resource.data.paidAmount >= 0
+          && request.resource.data.remainingAmount is number
+          && request.resource.data.remainingAmount >= 0
+          && request.resource.data.status in ['unpaid', 'partial', 'paid'];
+
+        allow delete: if isOwner(userId);
+
+        // Riwayat pembayaran / cicilan
+        match /payments/{paymentId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId)
+            && request.resource.data.amount is number
+            && request.resource.data.amount > 0;
+          allow update: if isOwner(userId);
+          allow delete: if isOwner(userId);
+        }
+      }
+
+      // Kategori custom pengguna
+      match /categories/{categoryId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.type in ['receivable', 'payable'];
+        allow delete: if isOwner(userId);
+      }
+
+      // Log riwayat aktivitas (tidak ikut terhapus)
+      match /activityLogs/{activityId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.action is string
+          && request.resource.data.description is string;
+        allow update, delete: if false;
+      }
+    }
+
+    // Tolak semua akses ke koleksi lain secara default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
