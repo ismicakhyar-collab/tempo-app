@@ -27,6 +27,7 @@ export interface UserProfile {
   uid: string;
   name: string;
   email: string;
+  walletBalance: number;
   createdAt: Timestamp | null;
 }
 
@@ -85,11 +86,14 @@ export interface PaymentRecord {
   createdAt: Timestamp | null;
 }
 
+export type WalletEffect = 'add' | 'subtract' | 'none';
+
 export interface PaymentFormInput {
   amount: number;
   paymentDate: string; // YYYY-MM-DD
   paymentMethod: PaymentMethod;
   note: string;
+  walletEffect?: WalletEffect;
 }
 
 export interface ActivityLog {
