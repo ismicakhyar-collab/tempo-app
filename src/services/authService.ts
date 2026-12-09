@@ -5,7 +5,13 @@ import {
   sendPasswordResetEmail,
   updateProfile,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import {
+  doc,
+  getDoc,
+  onSnapshot,
+  setDoc,
+  serverTimestamp,
+} from 'firebase/firestore';
 import { auth, db } from '../config/firebase';
 import { UserProfile } from '../types';
 import { seedDefaultCategories } from './categoryService';
@@ -48,6 +54,7 @@ export async function registerUser(
   await setDoc(userRef, {
     name: name.trim(),
     email: email.trim().toLowerCase(),
+    walletBalance: 0,
     createdAt: serverTimestamp(),
   });
 
@@ -57,6 +64,7 @@ export async function registerUser(
     uid: user.uid,
     name: name.trim(),
     email: email.trim().toLowerCase(),
+    walletBalance: 0,
     createdAt: null,
   };
 }
@@ -82,6 +90,40 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
     uid,
     name: data.name ?? 'Pengguna',
     email: data.email ?? '',
+    walletBalance: Number(data.walletBalance) || 0,
     createdAt: data.createdAt ?? null,
   };
+}
+
+export function subscribeUserProfile(
+  uid: string,
+  fallback: { name: string; email: string },
+  onData: (profile: UserProfile) => void
+): () => void {
+  const userRef = doc(db, 'users', uid);
+  return onSnapshot(userRef, (snap) => {
+    if (!snap.exists()) {
+      onData({
+        uid,
+        name: fallback.name,
+        email: fallback.email,
+        walletBalance: 0,
+        createdAt: null,
+      });
+      return;
+    }
+    const data = snap.data();
+    onData({
+      uid,
+      name: data.name ?? fallback.name,
+      email: data.email ?? fallback.email,
+      walletBalance: Number(data.walletBalance) || 0,
+      createdAt: data.createdAt ?? null,
+    });
+  });
+}
+
+export async function updateWalletBalance(uid: string, newBalance: number): Promise<void> {
+  const userRef = doc(db, 'users', uid);
+  await setDoc(userRef, { walletBalance: newBalance }, { merge: true });
 }
